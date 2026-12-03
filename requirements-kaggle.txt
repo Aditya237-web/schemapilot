@@ -1,0 +1,5 @@
+-r requirements.txt
+unsloth
+trl>=0.11.0
+peft>=0.13.0
+bitsandbytes>=0.44.0

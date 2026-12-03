@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+data/
+models/
+outputs/
+*.gguf
+.DS_Store
+NOTES.md
