@@ -5,3 +5,4 @@ accelerate>=0.34.0
 sqlparse>=0.5.0
 pandas>=2.2.0
 gradio>=4.44.0
+sqlglot
