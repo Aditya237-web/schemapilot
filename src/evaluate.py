@@ -94,7 +94,8 @@ def append_results_row(row: dict, path: Path) -> None:
         "invalid_rate",
         "exact_match",
         "n_evaluated",
-        "n_skipped",
+        "n_skipped_gold_empty",
+        "n_skipped_schema",
         "hardware",
         "date",
     ]
@@ -143,14 +144,17 @@ def main() -> None:
     n_match = 0
     n_invalid = 0
     n_exact = 0
-    n_skipped = 0
+    n_skipped_gold_empty = 0
+    n_skipped_schema = 0
 
     for idx, (row, pred_sql) in enumerate(zip(test_rows, predictions)):
         verdict = exec_accuracy_for_example(row["context"], row["answer"], pred_sql)
         em = normalized_exact_match(pred_sql, row["answer"])
 
         if verdict == "gold_empty":
-            n_skipped += 1
+            n_skipped_gold_empty += 1
+        elif verdict == "schema_error":
+            n_skipped_schema += 1
         else:
             if verdict == "match":
                 n_match += 1
@@ -173,9 +177,9 @@ def main() -> None:
             }
         )
 
-    n_evaluated = len(test_rows) - n_skipped
+    n_evaluated = len(test_rows) - n_skipped_gold_empty - n_skipped_schema
     if n_evaluated == 0:
-        raise RuntimeError("All test examples were skipped as gold_empty.")
+        raise RuntimeError("All test examples were skipped.")
 
     exec_acc = round(n_match / n_evaluated, 4)
     invalid_rate = round(n_invalid / n_evaluated, 4)
@@ -191,7 +195,8 @@ def main() -> None:
         "invalid_rate": invalid_rate,
         "exact_match": exact_match,
         "n_evaluated": n_evaluated,
-        "n_skipped": n_skipped,
+        "n_skipped_gold_empty": n_skipped_gold_empty,
+        "n_skipped_schema": n_skipped_schema,
         "hardware": hw["hardware_name"],
         "date": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
     }
@@ -199,7 +204,10 @@ def main() -> None:
 
     print(f"Model        : {args.model} ({args.mode})")
     print(f"Hardware     : {hw['hardware_name']}")
-    print(f"Evaluated    : {n_evaluated} (skipped gold_empty: {n_skipped})")
+    print(
+        f"Evaluated    : {n_evaluated} "
+        f"(skipped gold_empty: {n_skipped_gold_empty}, schema_error: {n_skipped_schema})"
+    )
     print(f"Exec acc     : {exec_acc:.4f}")
     print(f"Invalid rate : {invalid_rate:.4f}")
     print(f"Exact match  : {exact_match:.4f}")
