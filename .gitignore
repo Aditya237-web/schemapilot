@@ -8,3 +8,4 @@ outputs/
 *.gguf
 .DS_Store
 NOTES.md
+check_overlap.py

@@ -23,6 +23,18 @@ DATASET_NAME = "b-mc2/sql-create-context"
 BASE_MODEL_NAME = "Qwen/Qwen2.5-3B-Instruct"
 TEACHER_MODEL_NAME = "Qwen/Qwen2.5-7B-Instruct"
 
+TRAIN_SIZE = 8000
+VAL_SIZE = 200
+TEST_SIZE = 500
+TRAIN_PATH = DATA_DIR / "train.jsonl"
+VAL_PATH = DATA_DIR / "val.jsonl"
+TEST_PATH = DATA_DIR / "test.jsonl"
+
+SYSTEM_PROMPT = (
+    "You are a SQL expert. Given a schema and a question, return only one SQL query."
+)
+USER_PROMPT_TEMPLATE = "Schema:\n{context}\n\nQuestion:\n{question}"
+
 MAX_SEQ_LENGTH = 1024
 MAX_NEW_TOKENS = 256
 DO_SAMPLE = False  # Greedy decoding for reproducible comparisons.
