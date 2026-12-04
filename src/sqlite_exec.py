@@ -427,12 +427,49 @@ def exec_accuracy_for_example(schema: str, gold: str, pred: str, seed: int = SEE
         db.close()
 
 
-def normalized_exact_match(pred: str, gold: str) -> bool:
-    """Compare SQL strings after lowercasing, collapsing whitespace, and stripping trailing semicolons."""
+def _schema_identifiers_from_sql(schema_sql: str) -> set[str]:
+    db = sqlite3.connect(":memory:")
+    normalized = re.sub(r"\)\s*(CREATE\s+TABLE)", r"); \1", schema_sql, flags=re.IGNORECASE)
+    try:
+        db.executescript(normalized)
+        return _get_schema_identifiers(db)
+    except sqlite3.Error:
+        return set()
+    finally:
+        db.close()
+
+
+def normalized_exact_match(pred: str, gold: str, schema: str | None = None) -> bool:
+    """Compare SQL strings after normalizing quotes, case, whitespace, and trailing semicolons."""
+    identifiers = _schema_identifiers_from_sql(schema) if schema else set()
+
     def _norm(sql: str) -> str:
-        return " ".join(sql.strip().rstrip(";").lower().split())
+        rewritten = _rewrite_double_quotes(sql, identifiers)
+        return " ".join(rewritten.strip().rstrip(";").lower().split())
 
     return _norm(pred) == _norm(gold)
+
+
+def run_exact_match_checks() -> None:
+    schema = "CREATE TABLE employees (name TEXT, dept TEXT)"
+    checks = [
+        (
+            "quote_style_and_semicolon",
+            'SELECT "name" FROM employees WHERE dept = "HR";',
+            "SELECT \"name\" FROM employees WHERE dept = 'HR'",
+            True,
+        ),
+        (
+            "different_where_value",
+            "SELECT name FROM employees WHERE dept = 'HR'",
+            "SELECT name FROM employees WHERE dept = 'IT'",
+            False,
+        ),
+    ]
+    for label, pred, gold, expect in checks:
+        got = normalized_exact_match(pred, gold, schema=schema)
+        assert got is expect, f"Exact-match check {label} failed: got={got}, expect={expect}"
+        print(f"ExactMatch {label}: PASS (got={got}, expect={expect})")
 
 
 def run_sanity_cases() -> None:
@@ -454,13 +491,14 @@ def run_sanity_cases() -> None:
         else:
             failed += 1
         status = "PASS" if ok else "FAIL"
-        em = normalized_exact_match(case["pred"], case["gold"])
+        em = normalized_exact_match(case["pred"], case["gold"], schema=case["schema"])
         print(f"Case {case['id']}: {status} (got={verdict}, expect={case['expect']}, exact_match={em})")
 
     print(
         f"Summary: {passed} passed, {failed} failed, "
         f"{gold_empty} gold_empty skipped, {schema_error} schema_error skipped"
     )
+    run_exact_match_checks()
 
 
 if __name__ == "__main__":
