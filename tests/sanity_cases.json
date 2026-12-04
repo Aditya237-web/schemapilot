@@ -82,5 +82,12 @@
     "gold": "SELECT customers.city FROM customers JOIN orders ON customers.id = orders.customer_id",
     "pred": "SELECT c.city FROM customers c, orders o WHERE c.id = o.customer_id",
     "expect": "match"
+  },
+    {
+    "id": 13,
+    "schema": "CREATE TABLE employees (name TEXT, dept TEXT, salary INTEGER)",
+    "gold": "SELECT name FROM employees WHERE dept = \"HR\"",
+    "pred": "SELECT name FROM employees WHERE dept = 'HR'",
+    "expect": "match"
   }
 ]
