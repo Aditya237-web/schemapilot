@@ -1,3 +1,86 @@
-{
-  "cases": []
-}
+[
+  {
+    "id": 1,
+    "schema": "CREATE TABLE employees (name TEXT, dept TEXT, salary INTEGER)",
+    "gold": "SELECT name FROM employees WHERE dept = 'HR'",
+    "pred": "SELECT name FROM employees WHERE dept IN ('HR')",
+    "expect": "match"
+  },
+  {
+    "id": 2,
+    "schema": "CREATE TABLE employees (name TEXT, dept TEXT, salary INTEGER)",
+    "gold": "SELECT name FROM employees WHERE salary > 50000 AND dept = 'IT'",
+    "pred": "SELECT name FROM employees WHERE dept = 'IT' AND salary > 50000",
+    "expect": "match"
+  },
+  {
+    "id": 3,
+    "schema": "CREATE TABLE employees (name TEXT, dept TEXT, salary INTEGER)",
+    "gold": "SELECT name FROM employees",
+    "pred": "SELECT e.name FROM employees AS e",
+    "expect": "match"
+  },
+  {
+    "id": 4,
+    "schema": "CREATE TABLE employees (name TEXT, dept TEXT, salary INTEGER)",
+    "gold": "SELECT DISTINCT dept FROM employees",
+    "pred": "SELECT dept FROM employees GROUP BY dept",
+    "expect": "match"
+  },
+  {
+    "id": 5,
+    "schema": "CREATE TABLE employees (name TEXT, dept TEXT, salary INTEGER)",
+    "gold": "SELECT AVG(salary) FROM employees",
+    "pred": "SELECT MAX(salary) FROM employees",
+    "expect": "mismatch"
+  },
+  {
+    "id": 6,
+    "schema": "CREATE TABLE employees (name TEXT, dept TEXT, salary INTEGER)",
+    "gold": "SELECT name FROM employees WHERE dept = 'HR'",
+    "pred": "SELECT name FROM employees",
+    "expect": "mismatch"
+  },
+  {
+    "id": 7,
+    "schema": "CREATE TABLE employees (name TEXT, dept TEXT, salary INTEGER)",
+    "gold": "SELECT name FROM employees",
+    "pred": "SELECT dept FROM employees",
+    "expect": "mismatch"
+  },
+  {
+    "id": 8,
+    "schema": "CREATE TABLE employees (name TEXT, dept TEXT, salary INTEGER)",
+    "gold": "SELECT name FROM employees",
+    "pred": "SELECT nam FROM employees",
+    "expect": "invalid_sql"
+  },
+  {
+    "id": 9,
+    "schema": "CREATE TABLE employees (name TEXT, dept TEXT, salary INTEGER)",
+    "gold": "SELECT name FROM employees",
+    "pred": "SELEC name FROM employees",
+    "expect": "invalid_sql"
+  },
+  {
+    "id": 10,
+    "schema": "CREATE TABLE employees (name TEXT, dept TEXT, salary INTEGER)",
+    "gold": "SELECT name FROM employees ORDER BY salary DESC",
+    "pred": "SELECT name FROM employees ORDER BY salary ASC",
+    "expect": "mismatch"
+  },
+  {
+    "id": 11,
+    "schema": "CREATE TABLE employees (name TEXT, dept TEXT, salary INTEGER)",
+    "gold": "SELECT name FROM employees ORDER BY salary DESC",
+    "pred": "select name from employees order by salary desc",
+    "expect": "match"
+  },
+  {
+    "id": 12,
+    "schema": "CREATE TABLE customers (id INTEGER, city TEXT); CREATE TABLE orders (id INTEGER, customer_id INTEGER, total INTEGER)",
+    "gold": "SELECT customers.city FROM customers JOIN orders ON customers.id = orders.customer_id",
+    "pred": "SELECT c.city FROM customers c, orders o WHERE c.id = o.customer_id",
+    "expect": "match"
+  }
+]
