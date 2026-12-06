@@ -55,6 +55,22 @@ LORA_TARGET_MODULES = [
     "down_proj",
 ]
 
+ADAPTER_RUN1_DIR = ADAPTERS_DIR / "run1"
+TRAIN_LOG_CSV = RESULTS_DIR / "train_log.csv"
+HF_HUB_REPO_ID = "schemapilot-qwen2.5-3b-qlora"
+
+LEARNING_RATE = 2e-4
+NUM_TRAIN_EPOCHS = 1
+PER_DEVICE_TRAIN_BATCH_SIZE = 2
+GRADIENT_ACCUMULATION_STEPS = 4
+OPTIM = "adamw_8bit"
+FP16 = True
+BF16 = False
+LOGGING_STEPS = 10
+EVAL_STEPS = 200
+SAVE_STEPS = 200
+SAVE_TOTAL_LIMIT = 2
+
 # Laptop GPUs below this threshold fall back to CPU.
 MIN_VRAM_GIB = 4.0
 
