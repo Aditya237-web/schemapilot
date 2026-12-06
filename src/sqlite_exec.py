@@ -261,10 +261,118 @@ def _rewrite_double_quotes(sql: str, identifiers: set[str]) -> str:
     return re.sub(r"('(?:[^']|'')*')|\"((?:[^\"]|\"\")*)\"", _replace, sql)
 
 
-def build_db(schema_sql: str, gold_sql: str, seed: int = SEED) -> sqlite3.Connection:
+_TEXT_TYPE_RE = re.compile(
+    r"^(\s*(?:\"(?:[^\"]|\"\")+\"|`[^`]+`|\[[^\]]+\]|\S+)\s+)"
+    r"((?:TEXT|VARCHAR|NVARCHAR|NCHAR|CLOB|CHARACTER\s+VARYING|CHARACTER|CHAR)"
+    r"(?:\s*\(\s*\d+(?:\s*,\s*\d+)?\s*\))?)"
+    r"(.*)$",
+    re.IGNORECASE | re.DOTALL,
+)
+_TABLE_CONSTRAINT_RE = re.compile(
+    r"^\s*(?:PRIMARY\s+KEY|FOREIGN\s+KEY|UNIQUE|CHECK|CONSTRAINT)\b",
+    re.IGNORECASE,
+)
+_CREATE_TABLE_HEAD_RE = re.compile(
+    r"CREATE\s+(?:TEMP\s+|TEMPORARY\s+)?TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?"
+    r"(?:\"(?:[^\"]|\"\")*\"|`[^`]*`|\[[^\]]*\]|[^\s(]+)\s*\(",
+    re.IGNORECASE,
+)
+
+
+def _split_top_level_commas(text: str) -> list[str]:
+    parts = []
+    start = 0
+    depth = 0
+    quote = None
+    i = 0
+    while i < len(text):
+        ch = text[i]
+        if quote:
+            if ch == quote:
+                if i + 1 < len(text) and text[i + 1] == quote:
+                    i += 1
+                else:
+                    quote = None
+        elif ch in ("'", '"', "`"):
+            quote = ch
+        elif ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth = max(0, depth - 1)
+        elif ch == "," and depth == 0:
+            parts.append(text[start:i])
+            start = i + 1
+        i += 1
+    parts.append(text[start:])
+    return parts
+
+
+def _add_collate_nocase(schema_sql: str) -> str:
+    """Append COLLATE NOCASE to text columns so SQLite text comparisons ignore case."""
+    out = []
+    pos = 0
+    while pos < len(schema_sql):
+        match = _CREATE_TABLE_HEAD_RE.search(schema_sql, pos)
+        if not match:
+            out.append(schema_sql[pos:])
+            break
+
+        out.append(schema_sql[pos : match.end()])
+        body_start = match.end()
+        depth = 1
+        quote = None
+        i = body_start
+        while i < len(schema_sql) and depth > 0:
+            ch = schema_sql[i]
+            if quote:
+                if ch == quote:
+                    if i + 1 < len(schema_sql) and schema_sql[i + 1] == quote:
+                        i += 1
+                    else:
+                        quote = None
+            elif ch in ("'", '"', "`"):
+                quote = ch
+            elif ch == "(":
+                depth += 1
+            elif ch == ")":
+                depth -= 1
+            i += 1
+
+        if depth != 0:
+            out.append(schema_sql[body_start:])
+            break
+
+        body = schema_sql[body_start : i - 1]
+        new_items = []
+        for item in _split_top_level_commas(body):
+            if _TABLE_CONSTRAINT_RE.match(item):
+                new_items.append(item)
+                continue
+            col_match = _TEXT_TYPE_RE.match(item)
+            if col_match and "COLLATE" not in col_match.group(3).upper():
+                new_items.append(
+                    f"{col_match.group(1)}{col_match.group(2)} COLLATE NOCASE{col_match.group(3)}"
+                )
+            else:
+                new_items.append(item)
+
+        out.append(",".join(new_items) + ")")
+        pos = i
+
+    return "".join(out)
+
+
+def build_db(
+    schema_sql: str,
+    gold_sql: str,
+    seed: int = SEED,
+    case_insensitive: bool = True,
+) -> sqlite3.Connection:
     """Create an in-memory SQLite DB from schema_sql and populate witness and random rows."""
     db = sqlite3.connect(":memory:")
     normalized_schema = re.sub(r"\)\s*(CREATE\s+TABLE)", r"); \1", schema_sql, flags=re.IGNORECASE)
+    if case_insensitive:
+        normalized_schema = _add_collate_nocase(normalized_schema)
     try:
         db.executescript(normalized_schema)
     except sqlite3.Error:
@@ -401,10 +509,16 @@ def results_match(pred_rows: list[tuple], gold_rows: list[tuple], ordered: bool 
     return Counter(norm_pred) == Counter(norm_gold)
 
 
-def exec_accuracy_for_example(schema: str, gold: str, pred: str, seed: int = SEED) -> str:
+def exec_accuracy_for_example(
+    schema: str,
+    gold: str,
+    pred: str,
+    seed: int = SEED,
+    case_insensitive: bool = True,
+) -> str:
     """Return 'match', 'mismatch', 'invalid_sql', 'gold_empty', or 'schema_error'."""
     try:
-        db = build_db(schema, gold, seed=seed)
+        db = build_db(schema, gold, seed=seed, case_insensitive=case_insensitive)
     except sqlite3.Error:
         return "schema_error"
 
@@ -440,12 +554,20 @@ def _schema_identifiers_from_sql(schema_sql: str) -> set[str]:
 
 
 def normalized_exact_match(pred: str, gold: str, schema: str | None = None) -> bool:
-    """Compare SQL strings after normalizing quotes, case, whitespace, and trailing semicolons."""
+    """Compare SQL strings after normalizing quotes, whitespace, trailing semicolons, and unquoted case."""
     identifiers = _schema_identifiers_from_sql(schema) if schema else set()
 
     def _norm(sql: str) -> str:
-        rewritten = _rewrite_double_quotes(sql, identifiers)
-        return " ".join(rewritten.strip().rstrip(";").lower().split())
+        rewritten = _rewrite_double_quotes(sql, identifiers).strip().rstrip(";").strip()
+        parts = re.split(r"('(?:[^']|'')*')", rewritten)
+        normalized = []
+        for part in parts:
+            if len(part) >= 2 and part.startswith("'") and part.endswith("'"):
+                # Keep quoted string literals exact in case and internal spacing.
+                normalized.append(part)
+            else:
+                normalized.append(re.sub(r"\s+", " ", part.lower()))
+        return "".join(normalized).strip()
 
     return _norm(pred) == _norm(gold)
 
