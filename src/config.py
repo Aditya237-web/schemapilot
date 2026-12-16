@@ -35,7 +35,7 @@ SYSTEM_PROMPT = (
 )
 USER_PROMPT_TEMPLATE = "Schema:\n{context}\n\nQuestion:\n{question}"
 
-MAX_SEQ_LENGTH = 1024
+MAX_SEQ_LENGTH = 512
 MAX_NEW_TOKENS = 256
 DO_SAMPLE = False  # Greedy decoding for reproducible comparisons.
 
@@ -57,7 +57,7 @@ LORA_TARGET_MODULES = [
 
 ADAPTER_RUN1_DIR = ADAPTERS_DIR / "run1"
 TRAIN_LOG_CSV = RESULTS_DIR / "train_log.csv"
-HF_HUB_REPO_ID = "schemapilot-qwen2.5-3b-qlora"
+HF_HUB_REPO_ID = "adi070/schemapilot-qwen2.5-3b-qlora"
 
 LEARNING_RATE = 2e-4
 NUM_TRAIN_EPOCHS = 1
