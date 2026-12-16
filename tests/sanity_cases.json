@@ -89,5 +89,19 @@
     "gold": "SELECT name FROM employees WHERE dept = \"HR\"",
     "pred": "SELECT name FROM employees WHERE dept = 'HR'",
     "expect": "match"
+  },
+    {
+    "id": 14,
+    "schema": "CREATE TABLE employees (name TEXT, dept TEXT, salary INTEGER)",
+    "gold": "SELECT name FROM employees WHERE dept = \"HR\"",
+    "pred": "SELECT name FROM employees WHERE dept = 'hr'",
+    "expect": "match"
+  },
+  {
+    "id": 15,
+    "schema": "CREATE TABLE employees (name TEXT, dept TEXT, salary INTEGER)",
+    "gold": "SELECT name FROM employees WHERE dept = \"HR\"",
+    "pred": "SELECT name FROM employees WHERE dept = 'IT'",
+    "expect": "mismatch"
   }
 ]
