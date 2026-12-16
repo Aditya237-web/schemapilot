@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 
 from src.config import (
-    ADAPTERS_DIR,
+    ADAPTER_RUN1_DIR,
     BASE_MODEL_NAME,
     RESULTS_CSV,
     RESULTS_DIR,
@@ -227,7 +227,7 @@ def score_and_log(
 def main() -> None:
     parser = argparse.ArgumentParser(description="Evaluate a SchemaPilot model on test.jsonl.")
     parser.add_argument("--model", required=True, choices=list(MODEL_SPECS.keys()))
-    parser.add_argument("--mode", default=None, choices=["zeroshot", "fewshot"])
+    parser.add_argument("--mode", default=None, choices=["zeroshot", "fewshot", "finetuned"])
     parser.add_argument("--max_samples", type=int, default=None)
     parser.add_argument("--batch_size", type=int, default=8)
     parser.add_argument("--adapter_path", type=Path, default=None)
@@ -252,11 +252,11 @@ def main() -> None:
         score_and_log(rows, predictions, args.model, mode, hardware_name)
         return
 
-    mode = args.mode or "zeroshot"
+    mode = args.mode or ("finetuned" if args.model == "finetuned3b" else "zeroshot")
     model_name, quant = MODEL_SPECS[args.model]
     adapter_path = args.adapter_path
     if args.model == "finetuned3b" and adapter_path is None:
-        adapter_path = ADAPTERS_DIR / "qwen2.5-3b-qlora"
+        adapter_path = ADAPTER_RUN1_DIR
 
     test_rows = _load_jsonl(TEST_PATH)
     if args.max_samples is not None:
