@@ -9,3 +9,6 @@ outputs/
 .DS_Store
 NOTES.md
 check_overlap.py
+adapters/*
+!adapters/.gitkeep
+.env
