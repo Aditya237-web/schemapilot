@@ -1,0 +1,4 @@
+model,mode,exec_acc,exec_acc_strict,invalid_rate,exact_match,n_evaluated,n_skipped_gold_empty,n_skipped_schema,hardware,date
+base3b,zeroshot,0.7453,0.4617,0.0228,0.3188,483,15,2,Tesla T4 (14.6 GiB VRAM),2026-12-06 14:31:36
+qwen7b,zeroshot,0.7909,0.5673,0.0186,0.4224,483,15,2,Tesla T4 (14.6 GiB VRAM),2026-12-06 14:31:50
+finetuned3b,finetuned,0.8903,0.8799,0.0,0.7971,483,15,2,Tesla T4 (14.6 GiB VRAM),2026-12-23 17:20:25
