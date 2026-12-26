@@ -40,7 +40,7 @@ MAX_NEW_TOKENS = 256
 DO_SAMPLE = False  # Greedy decoding for reproducible comparisons.
 
 # Cloud GPU hourly rate in USD (0.0 for Kaggle free tier).
-GPU_PRICE_PER_HOUR_USD = 0.0
+GPU_PRICE_PER_HOUR_USD = 0.526
 
 LORA_R = 16
 LORA_ALPHA = 16
