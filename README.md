@@ -17,6 +17,20 @@ Fine-tuning `Qwen/Qwen2.5-3B-Instruct` with QLoRA for text-to-SQL and comparing 
 | base3b | 0.7453 | 0.4617 | 0.0228 | 0.3188 |
 | qwen7b | 0.7909 | 0.5673 | 0.0186 | 0.4224 |
 | finetuned3b | 0.8903 | 0.8799 | 0.0000 | 0.7971 |
+| finetuned3b (merged) | 0.8903 | 0.8778 | 0.0000 | 0.7950 |
+
+All models were scored on the same 483 test queries (15 skipped because the gold query returns no rows, 2 because the schema cannot be created in SQLite) on a Kaggle Tesla T4. exec_acc compares text values case-insensitively; exec_acc_strict is case-sensitive.
+
+## Benchmark
+
+| model | mode | precision | tokens_per_sec | p50_ms | peak_mem_mb | cost_per_1k_queries_usd |
+| --- | --- | --- | --- | --- | --- | --- |
+| base3b | zeroshot | fp16 | 19.90 | 1551.22 | 5905.58 | 0.232636 |
+| qwen7b | zeroshot | 4bit | 14.36 | 2016.11 | 5465.86 | 0.307113 |
+| finetuned3b | finetuned | fp16 | 10.24 | 2428.67 | 6026.21 | 0.355712 |
+| finetuned3b | finetuned-merged | fp16 | 19.50 | 1261.89 | 5905.58 | 0.186711 |
+
+Cost estimates use an assumed price of $0.526 per hour for one NVIDIA T4 (AWS `g4dn.xlarge` on-demand, `us-east-1`, checked 26 December 2026) and assume a fully busy GPU. Benchmarks ran with batch size 1 across 50 prompts with 3 repeats on a Kaggle T4; the 7B model is loaded in 4-bit while the 3B models are `fp16`. The unmerged adapter was slower, and merging it restored speed with unchanged case-insensitive accuracy.
 
 ## Error analysis
 
@@ -66,9 +80,9 @@ Training and GPU evaluation ran on Kaggle T4 using `requirements-kaggle.txt`.
 - Fine-tuning
 - Evaluation
 - Error analysis
+- Speed, memory, and cost benchmark
 
 **Not done:**
-- Speed, memory, and cost benchmark
 - SQL guardrails
 - RAG schema linking
 - API
