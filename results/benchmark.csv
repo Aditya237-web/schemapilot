@@ -1,0 +1,5 @@
+model,mode,precision,tokens_per_sec,tokens_per_sec_std,avg_output_tokens,p50_ms,p95_ms,peak_mem_mb,model_size_mb,cost_per_1k_queries_usd,cost_per_1m_tokens_usd,price_per_hour_usd,hardware,date
+base3b,zeroshot,fp16,19.9,0.02,31.68,1551.22,2258.04,5905.58,5885.96,0.232636,7.343314,0.526,Tesla T4 (14.6 GiB VRAM),2026-12-26 16:43:43
+qwen7b,zeroshot,4bit,14.36,0.02,30.18,2016.11,3006.31,5465.86,5191.14,0.307113,10.176034,0.526,Tesla T4 (14.6 GiB VRAM),2026-12-26 16:51:13
+finetuned3b,finetuned,fp16,10.24,0.05,24.92,2428.67,3365.76,6026.21,6000.15,0.355712,14.273914,0.526,Tesla T4 (14.6 GiB VRAM),2026-12-26 16:57:48
+finetuned3b,finetuned-merged,fp16,19.5,0.03,24.92,1261.89,1771.61,5905.58,5885.96,0.186711,7.492403,0.526,Tesla T4 (14.6 GiB VRAM),2026-12-26 17:10:18
