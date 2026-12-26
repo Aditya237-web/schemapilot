@@ -14,6 +14,7 @@ def load_model(
     name: str,
     quant: str = "none",
     adapter_path: str | Path | None = None,
+    merge: bool = False,
 ):
     """Load a causal LM and tokenizer with optional 4-bit quantization and LoRA adapter."""
     hw = detect_hardware()
@@ -53,6 +54,8 @@ def load_model(
         from peft import PeftModel
 
         model = PeftModel.from_pretrained(model, str(adapter_path))
+        if merge:
+            model = model.merge_and_unload()
 
     if not DO_SAMPLE:
         # Clear sampling defaults in generation_config so greedy decoding runs without warnings.

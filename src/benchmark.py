@@ -68,7 +68,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Benchmark SchemaPilot inference speed and memory.")
     parser.add_argument("--model", required=True, choices=list(MODEL_SPECS.keys()))
     parser.add_argument("--adapter_path", type=Path, default=None)
+    parser.add_argument("--merge", action="store_true")
     args = parser.parse_args()
+
+    if args.merge and args.model != "finetuned3b":
+        raise ValueError("--merge is only supported for finetuned3b.")
 
     ensure_directories()
     set_seed(SEED)
@@ -81,14 +85,16 @@ def main() -> None:
     if args.model == "finetuned3b" and adapter_path is None:
         adapter_path = ADAPTER_RUN1_DIR
 
-    mode = "finetuned" if args.model == "finetuned3b" else "zeroshot"
+    mode = ("finetuned-merged" if args.merge else "finetuned") if args.model == "finetuned3b" else "zeroshot"
     precision = "4bit" if quant == "4bit" else "fp16"
 
     test_rows = _load_jsonl(TEST_PATH)[:BENCHMARK_N_PROMPTS]
     if not test_rows:
         raise RuntimeError(f"No prompts found in {TEST_PATH}.")
 
-    model, tokenizer = load_model(model_name, quant=quant, adapter_path=adapter_path)
+    model, tokenizer = load_model(
+        model_name, quant=quant, adapter_path=adapter_path, merge=args.merge
+    )
     input_device = next(model.parameters()).device
 
     encoded_prompts = [

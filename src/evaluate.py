@@ -233,6 +233,7 @@ def main() -> None:
     parser.add_argument("--adapter_path", type=Path, default=None)
     parser.add_argument("--rescore", action="store_true")
     parser.add_argument("--hardware", type=str, default=None)
+    parser.add_argument("--merge", action="store_true")
     args = parser.parse_args()
 
     ensure_directories()
@@ -252,7 +253,14 @@ def main() -> None:
         score_and_log(rows, predictions, args.model, mode, hardware_name)
         return
 
-    mode = args.mode or ("finetuned" if args.model == "finetuned3b" else "zeroshot")
+    if args.merge and args.model != "finetuned3b":
+        raise ValueError("--merge is only supported for finetuned3b.")
+
+    mode = args.mode or (
+        ("finetuned-merged" if args.merge else "finetuned")
+        if args.model == "finetuned3b"
+        else "zeroshot"
+    )
     model_name, quant = MODEL_SPECS[args.model]
     adapter_path = args.adapter_path
     if args.model == "finetuned3b" and adapter_path is None:
@@ -262,7 +270,9 @@ def main() -> None:
     if args.max_samples is not None:
         test_rows = test_rows[: args.max_samples]
 
-    model, tokenizer = load_model(model_name, quant=quant, adapter_path=adapter_path)
+    model, tokenizer = load_model(
+        model_name, quant=quant, adapter_path=adapter_path, merge=args.merge
+    )
 
     if mode == "fewshot":
         train_rows = _load_jsonl(TRAIN_PATH)
